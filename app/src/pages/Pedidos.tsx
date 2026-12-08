@@ -33,7 +33,8 @@ export default function Pedidos() {
 
   /*
    * A equipe vê o quadro inteiro de filas (é uma loja só, sem login de
-   * funcionário). Excluir pedido continua sendo recurso do proprietário.
+   * funcionário). Qualquer pessoa pode excluir uma fila — a exclusão pede
+   * confirmação, apaga os arquivos de arte junto e não pode ser desfeita.
    */
   const meus = useMemo(() => {
     const base = db.pedidos
@@ -41,7 +42,7 @@ export default function Pedidos() {
   }, [db.pedidos, vendedorFiltro])
 
   const podeEditar = true
-  const podeExcluir = ehProprietario
+  const podeExcluir = true
 
   const pedidos = useMemo(() => [...meus].sort((a, b) => b.numero - a.numero), [meus])
 

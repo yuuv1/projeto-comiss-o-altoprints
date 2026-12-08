@@ -155,10 +155,11 @@ export default function PedidoForm() {
 
   /*
    * Sem login de funcionário: quem está no balcão cria e ajusta a fila.
-   * Excluir pedido (e com ele o histórico) continua sendo recurso do dono.
+   * Qualquer pessoa pode excluir uma fila — a exclusão pede confirmação,
+   * apaga os arquivos de arte junto e não pode ser desfeita.
    */
   const somenteLeitura = false
-  const podeExcluir = ehProprietario
+  const podeExcluir = true
 
   const [form, setForm] = useState<Omit<Pedido, 'id'>>(() => ({ ...pedidoVazio() }))
   const [tipoDtfEscolhido, setTipoDtfEscolhido] = useState<TipoDtf | ''>('')
