@@ -228,14 +228,15 @@ export default function Painel() {
       />
 
       {/* Filtro de época discreto e limpo (começa sempre no Diário / Hoje) */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+      <div className="mb-3 flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 px-3.5 py-2.5 shadow-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-600 sm:text-sm dark:text-slate-300">
           <CalendarClock className="h-4 w-4 shrink-0 text-purple-600 dark:text-purple-400" />
           <span>Resumo por filtro:</span>
           <span className="font-extrabold text-slate-900 dark:text-white">{textoPeriodoAtivo}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 sm:flex">
           {([
             { id: 'hoje', label: 'Hoje (Diário)' },
             { id: 'ontem', label: 'Ontem' },
@@ -248,7 +249,7 @@ export default function Painel() {
                 type="button"
                 onClick={() => setPeriodo(op.id)}
                 className={cn(
-                  'rounded-xl border px-3 py-1.5 text-xs font-extrabold transition active:scale-95',
+                  'min-h-[40px] rounded-xl border px-2 py-2 text-xs font-extrabold transition active:scale-95 sm:min-h-0 sm:px-3 sm:py-1.5',
                   ativo
                     ? 'border-transparent bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-sm'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
@@ -258,12 +259,13 @@ export default function Painel() {
               </button>
             )
           })}
+          </div>
 
           <Selecao
             aria-label="Filtrar época"
             value={valorSelectEpoca}
             onChange={(e) => selecionarEpoca(e.target.value)}
-            className="min-h-[38px] w-auto min-w-[155px] py-1.5 text-xs font-extrabold sm:text-xs"
+            className="min-h-[42px] w-full py-2 text-sm font-extrabold sm:min-h-[38px] sm:w-auto sm:min-w-[155px] sm:py-1.5 sm:text-xs"
           >
             <optgroup label="Períodos rápidos">
               <option value="hoje">Hoje (Diário)</option>
@@ -448,11 +450,15 @@ export default function Painel() {
 
       {/* --------------------------- atalhos grandes do dia --------------------------- */}
       <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-        {acoesGrandes.map(({ label, sub, icone: Icone, cor, to }) => (
+        {acoesGrandes.map(({ label, sub, icone: Icone, cor, to }, i) => (
           <button
             key={label}
             onClick={() => navegar(to)}
-            className="group flex min-h-[64px] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 text-left shadow-soft transition active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-hover dark:border-slate-800 dark:bg-slate-900 dark:shadow-dark-soft"
+            className={cn(
+              'group flex min-h-[64px] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3.5 text-left shadow-soft transition active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-hover dark:border-slate-800 dark:bg-slate-900 dark:shadow-dark-soft',
+              /* último atalho ocupa as duas colunas no celular (não sobra um card sozinho) */
+              i === acoesGrandes.length - 1 && acoesGrandes.length % 2 === 1 && 'col-span-2 sm:col-span-1',
+            )}
           >
             <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm sm:h-10 sm:w-10', cor)}>
               <Icone className="h-6 w-6 sm:h-5 sm:w-5" />

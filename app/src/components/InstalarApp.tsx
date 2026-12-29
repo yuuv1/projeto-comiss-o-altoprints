@@ -113,7 +113,7 @@ export function InstalarApp({ variante = 'cabecalho' }: { variante?: Variante })
           'inline-flex items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 font-bold text-emerald-800 shadow-sm transition hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-900/60',
           noMenu
             ? 'mt-1.5 w-full rounded-xl px-3 py-2.5 text-[13px]'
-            : 'h-9 w-9 px-0 text-xs xl:h-auto xl:w-auto xl:px-3 xl:py-2',
+            : 'h-[42px] w-[42px] shrink-0 px-0 text-xs sm:h-9 sm:w-9 xl:h-auto xl:w-auto xl:px-3 xl:py-2',
         )}
       >
         <Download className="h-4 w-4" />
