@@ -62,8 +62,11 @@ import {
   FAIXAS_PRECO_UV_PADRAO,
   FAIXAS_VALOR_PADRAO,
   normalizarPedido,
+  doTipoDtf,
+  ehTipoDtfFiltro,
   filasDaComissao,
   isPedidoCompleto,
+  rendimentoDoTipo,
   naFilaDeImpressao,
   PASSOS_FILA,
   passoFeito,
@@ -195,6 +198,19 @@ igual('comissão ignora a fila em andamento', filasDaComissao([naFila, concluida
 igual('comissão ignora a em andamento mesmo paga', filasDaComissao([imprimindo]).length, 0)
 igual('comissão conta a concluída (paga ou não: "pago" é só orientação)', filasDaComissao([concluidaSemPagar]).length, 1)
 igual('comissão conta todas as concluídas do período', filasDaComissao([concluida, concluidaSemPagar, entregue]).length, 3)
+
+/* ----------------- tipo de DTF nos relatórios (Pedidos → Relatório) ----------------- */
+const textilConcluida: Pedido = { ...concluida, id: 'tt-1', numero: 9001, tipo_dtf: 'textil', valor: 100, metragem: 2 }
+const uvConcluida: Pedido = { ...concluida, id: 'uv-1', numero: 9002, tipo_dtf: 'uv', valor: 300, metragem: 0.5 }
+const uvEmAndamento: Pedido = { ...naFila, id: 'uv-2', numero: 9003, tipo_dtf: 'uv', valor: 999, metragem: 1 }
+const lotePedidosTipo = [textilConcluida, uvConcluida, uvEmAndamento]
+igual('tipo de DTF: "todos" mantém a lista inteira', doTipoDtf(lotePedidosTipo, 'todos').length, 3)
+igual('tipo de DTF: "só UV" tira a têxtil', doTipoDtf(lotePedidosTipo, 'uv').map((p) => p.id), ['uv-1', 'uv-2'])
+igual('tipo de DTF: "só Têxtil" tira a UV', doTipoDtf(lotePedidosTipo, 'textil').map((p) => p.id), ['tt-1'])
+igual('tipo de DTF: parâmetro da URL aceita só os tipos válidos', [ehTipoDtfFiltro('uv'), ehTipoDtfFiltro('xyz'), ehTipoDtfFiltro(null)], [true, false, false])
+igual('rendeu do UV: só a concluída (a em andamento não rende)', rendimentoDoTipo(lotePedidosTipo, 'uv'), { filas: 1, metragem: 0.5, faturamento: 300 })
+igual('rendeu da Têxtil: separado da UV', rendimentoDoTipo(lotePedidosTipo, 'textil'), { filas: 1, metragem: 2, faturamento: 100 })
+igual('rendeu de todos: soma os dois tipos', rendimentoDoTipo(lotePedidosTipo, 'todos').faturamento, 400)
 
 /* ------------------------------- semente ------------------------------ */
 const demo = gerarDadosDemo()

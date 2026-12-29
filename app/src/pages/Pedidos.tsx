@@ -1,12 +1,22 @@
-import { CheckCircle2, ClipboardList, Filter, Layers, PackageCheck, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { BarChart3, CheckCircle2, ClipboardList, Filter, Layers, PackageCheck, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PedidoCartao, useAcoesPedido } from '../components/pedido'
-import { BarraBusca, Botao, CartaoResumo, Pilulas, TituloPagina, Vazio, cn } from '../components/ui'
+import { BarraBusca, Botao, Cartao, CartaoResumo, Pilulas, TituloPagina, Vazio, cn } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { moeda, numeroBR } from '../lib/format'
 import { useStore } from '../lib/store'
-import { combinaFiltro, FILTROS_FILA, rotuloTipoDtf, type FiltroFila, type PassoFila, type Pedido } from '../lib/types'
+import {
+  combinaFiltro,
+  FILTROS_FILA,
+  rendimentoDoTipo,
+  rotuloTipoDtf,
+  TIPOS_DTF_FILTRO,
+  type FiltroFila,
+  type PassoFila,
+  type Pedido,
+  type TipoDtfFiltro,
+} from '../lib/types'
 
 /**
  * Pedidos — catálogo de filas já feitas e pagas.
@@ -52,6 +62,19 @@ export default function Pedidos() {
   ) as Record<FiltroFila, number>
 
   const daEtapa = useMemo(() => pedidos.filter((p) => combinaFiltro(p, filtro)), [filtro, pedidos])
+
+  /** quanto cada tipo já rendeu (só filas concluídas) — aparece nos cartões e no painel do filtro */
+  const rendeuTextil = useMemo(() => rendimentoDoTipo(pedidos, 'textil'), [pedidos])
+  const rendeuUv = useMemo(() => rendimentoDoTipo(pedidos, 'uv'), [pedidos])
+
+  /** tipo que o filtro atual mostra (DTF Têxtil, DTF UV ou os dois juntos) */
+  const tipoDoFiltro: TipoDtfFiltro = filtro === 'textil' || filtro === 'uv' ? filtro : 'todos'
+  const rendeuTodos = useMemo(() => rendimentoDoTipo(pedidos, 'todos'), [pedidos])
+  const rendeuDoFiltro = tipoDoFiltro === 'uv' ? rendeuUv : tipoDoFiltro === 'textil' ? rendeuTextil : rendeuTodos
+  const rotuloDoFiltro = TIPOS_DTF_FILTRO.find((t) => t.id === tipoDoFiltro)?.label ?? ''
+
+  /** abre o relatório já no tipo que está selecionado aqui (mesma separação na tela e no CSV/PDF) */
+  const irParaRelatorio = () => navegar(`/relatorio?tipo=${tipoDoFiltro}`)
 
   const filtrados = useMemo(() => {
     const t = busca.trim().toLowerCase()
@@ -142,20 +165,24 @@ export default function Pedidos() {
           gradiente="from-emerald-500 to-green-600"
           sub="filas feitas e pagas"
         />
-        <CartaoResumo
-          titulo="DTF Têxtil"
-          valor={contagem.textil}
-          icone={Layers}
-          gradiente="from-pink-500 to-purple-600"
-          sub="filas de DTF Têxtil"
-        />
-        <CartaoResumo
-          titulo="DTF UV"
-          valor={contagem.uv}
-          icone={Sparkles}
-          gradiente="from-indigo-500 to-blue-600"
-          sub="filas de DTF UV"
-        />
+        <CartaoClicavel ativo={filtro === 'textil'} onClick={() => setFiltro('textil')} label="Mostrar só DTF Têxtil">
+          <CartaoResumo
+            titulo="DTF Têxtil"
+            valor={contagem.textil}
+            icone={Layers}
+            gradiente="from-pink-500 to-purple-600"
+            sub={`${moeda(rendeuTextil.faturamento)} já rendeu`}
+          />
+        </CartaoClicavel>
+        <CartaoClicavel ativo={filtro === 'uv'} onClick={() => setFiltro('uv')} label="Mostrar só DTF UV">
+          <CartaoResumo
+            titulo="DTF UV"
+            valor={contagem.uv}
+            icone={Sparkles}
+            gradiente="from-indigo-500 to-blue-600"
+            sub={`${moeda(rendeuUv.faturamento)} já rendeu`}
+          />
+        </CartaoClicavel>
         <CartaoResumo
           titulo="Entregues"
           valor={contagem.entregue}
@@ -178,6 +205,26 @@ export default function Pedidos() {
         onChange={setBusca}
         placeholder="Buscar por cliente, nº da fila, descrição ou cidade..."
       />
+
+      <Cartao hover={false} className="mb-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Já rendeu — {rotuloDoFiltro}
+            </p>
+            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              {moeda(rendeuDoFiltro.faturamento)}
+            </p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {rendeuDoFiltro.filas} fila{rendeuDoFiltro.filas === 1 ? '' : 's'} concluída{rendeuDoFiltro.filas === 1 ? '' : 's'} •{' '}
+              {numeroBR(rendeuDoFiltro.metragem)} m (só as concluídas entram no relatório)
+            </p>
+          </div>
+          <Botao tamanho="sm" variante="secundario" icone={BarChart3} onClick={irParaRelatorio}>
+            {tipoDoFiltro === 'todos' ? 'Ver relatório (todos os tipos)' : `Ver relatório só de ${rotuloDoFiltro.replace('Só ', '')}`}
+          </Botao>
+        </div>
+      </Cartao>
 
       <p className="mb-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
         {ajuda} {filtrados.length} fila{filtrados.length === 1 ? '' : 's'}
@@ -214,5 +261,40 @@ export default function Pedidos() {
 
       {acoes.dialog}
     </>
+  )
+}
+
+/** cartão de resumo que também funciona como filtro (clicar mostra só aquele tipo) */
+function CartaoClicavel({
+  ativo,
+  onClick,
+  label,
+  children,
+}: {
+  ativo: boolean
+  onClick: () => void
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={ativo}
+      aria-label={label}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+      className={cn(
+        'cursor-pointer rounded-2xl transition active:scale-[0.99]',
+        ativo ? 'ring-2 ring-purple-500 ring-offset-2 dark:ring-offset-slate-950' : 'hover:ring-1 hover:ring-purple-200',
+      )}
+    >
+      {children}
+    </div>
   )
 }

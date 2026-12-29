@@ -5,16 +5,19 @@ import {
   ChevronRight,
   Eye,
   FileSpreadsheet,
+  Layers,
   Percent,
   Printer,
   Receipt,
   RotateCcw,
   Ruler,
   Search,
+  Sparkles,
   Undo2,
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { LogoImpressao } from '../components/Logo'
 import {
   BarraAcoes,
@@ -42,7 +45,16 @@ import { vendedoresAtivosAtual, vendedoresDoPeriodo } from '../lib/equipe-inicia
 import { dataBR, hojeISO, metrosPorTipo, moeda, numeroBR, parseData, percentualBR } from '../lib/format'
 import { useStore } from '../lib/store'
 import { imprimirDocumento } from '../lib/tema'
-import { filasDaComissao, rotuloTipoDtf, type Pedido, type Vendedor } from '../lib/types'
+import {
+  doTipoDtf,
+  ehTipoDtfFiltro,
+  filasDaComissao,
+  rotuloTipoDtf,
+  TIPOS_DTF_FILTRO,
+  type Pedido,
+  type TipoDtfFiltro,
+  type Vendedor,
+} from '../lib/types'
 
 type CampoData = 'pagamento' | 'pedido' | 'envio'
 
@@ -60,6 +72,16 @@ const dataRef = (p: Pedido, campo: CampoData) => {
   return p.data_pagamento || (p.data_pedido || p.created_at || '').slice(0, 10)
 }
 
+/** nome do tipo para títulos, banners e nomes de arquivo */
+const ROTULO_TIPO: Record<TipoDtfFiltro, string> = {
+  todos: 'todos os tipos',
+  textil: 'DTF Têxtil',
+  uv: 'DTF UV',
+}
+
+/** tipo do relatório: a escolha vive na própria URL (?tipo=uv), então o link da aba Pedidos já abre certo */
+const tipoDoParametro = (valor: string | null): TipoDtfFiltro => (ehTipoDtfFiltro(valor) ? valor : 'todos')
+
 const formatarDataISO = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
@@ -75,6 +97,8 @@ const somarDiasISO = (iso: string, dias: number) => {
  */
 export default function RelatorioResumo({ embutido = false }: { embutido?: boolean } = {}) {
   const { db, nomeVendedor, avisar } = useStore()
+  const [parametros, setParametros] = useSearchParams()
+  const tipoDtf = tipoDoParametro(parametros.get('tipo'))
   // regras de comissão: valor do metro (a partir da vigência) + tabela antiga no histórico
   const regras = useMemo(() => regrasDaConfig(db.configuracoes), [db.configuracoes])
   const [campo, setCampo] = useState<CampoData>('pedido')
@@ -87,9 +111,17 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
   const [mostrarDatasPersonalizadas, setMostrarDatasPersonalizadas] = useState(false)
 
   /**
-   * Filas que entram na conta: SÓ as concluídas (as que já saíram da máquina).
+   * Filas que entram na conta: SÓ as concluídas (as que já saíram da máquina),
+   * e só do tipo escolhido (todos / DTF Têxtil / DTF UV).
    */
-  const base = useMemo(() => filasDaComissao(db.pedidos), [db.pedidos])
+  const base = useMemo(() => doTipoDtf(filasDaComissao(db.pedidos), tipoDtf), [db.pedidos, tipoDtf])
+
+  const escolherTipo = (novo: TipoDtfFiltro) => {
+    const novos = new URLSearchParams(parametros)
+    if (novo === 'todos') novos.delete('tipo')
+    else novos.set('tipo', novo)
+    setParametros(novos, { replace: true })
+  }
 
   const primeiraDataHistorico = useMemo(() => {
     let menor = '2026-01-01'
@@ -229,6 +261,32 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
 
   const resultado = useMemo(() => calcularComissao(visiveis, regras), [regras, visiveis])
 
+  /** os dois tipos separados (mesmos filtros de período, funcionária e exclusões da tela) */
+  const porTipo = useMemo(
+    () =>
+      (['textil', 'uv'] as const).map((tipo) => {
+        const lista = visiveis.filter((p) => (p.tipo_dtf === 'uv' ? 'uv' : 'textil') === tipo)
+        const r = calcularComissao(lista, regras)
+        return {
+          tipo,
+          pedidos: lista.length,
+          metragem: lista.reduce((s, p) => s + Number(p.metragem || 0), 0),
+          faturamento: r.base,
+          comissao: r.total,
+        }
+      }),
+    [regras, visiveis],
+  )
+
+  /** na visão “Todos”, a exportação e a impressão agrupam DTF Têxtil primeiro e depois DTF UV */
+  const visiveisOrdenados = useMemo(
+    () =>
+      tipoDtf === 'todos'
+        ? [...visiveis].sort((a, b) => Number(a.tipo_dtf === 'uv') - Number(b.tipo_dtf === 'uv'))
+        : visiveis,
+    [tipoDtf, visiveis],
+  )
+
   const totais = useMemo(
     () => ({
       pedidos: visiveis.length,
@@ -240,6 +298,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
   )
 
   const exportarCSV = () => {
+    // o CSV sai com o mesmo tipo escolhido na tela (só UV, só Têxtil ou os dois)
     const linhas: (string | number)[][] = [
       [
         'Tipo DTF',
@@ -256,7 +315,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
         'Pago',
         'Entregue',
       ],
-      ...visiveis.map((p) => [
+      ...visiveisOrdenados.map((p) => [
         rotuloTipoDtf(p.tipo_dtf),
         p.cliente_nome,
         nomeVendedor(p.vendedor_id),
@@ -272,8 +331,11 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
         p.entregue ? 'Sim' : 'Não',
       ]),
     ]
-    baixarCSV(`relatorio-altoprints-${inicio}-a-${fim}`, linhas)
-    avisar('CSV gerado! O arquivo abre no Excel com os acentos corretos.')
+    const sufixo = tipoDtf === 'todos' ? '' : tipoDtf === 'uv' ? '-dtf-uv' : '-dtf-textil'
+    baixarCSV(`relatorio-altoprints${sufixo}-${inicio}-a-${fim}`, linhas)
+    avisar(
+      `CSV gerado (${ROTULO_TIPO[tipoDtf]})! O arquivo abre no Excel com os acentos corretos.`,
+    )
   }
 
   const ehDiaUnico = inicio === fim
@@ -421,6 +483,19 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
                 {temSemVendedorNoPeriodo ? <option value="sem-vendedor">Sem funcionário</option> : null}
               </Selecao>
 
+              <Selecao
+                aria-label="Filtrar tipo de DTF do relatório"
+                value={tipoDtf}
+                onChange={(e) => escolherTipo(e.target.value as TipoDtfFiltro)}
+                className="min-h-[38px] w-auto min-w-[175px] py-1.5 text-xs font-extrabold sm:text-xs"
+              >
+                {TIPOS_DTF_FILTRO.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </Selecao>
+
               <button
                 type="button"
                 onClick={() => setMostrarDatasPersonalizadas((v) => !v)}
@@ -509,6 +584,21 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
           ) : null}
         </div>
 
+        {tipoDtf !== 'todos' ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
+            <span>
+              Relatório <b>só de {ROTULO_TIPO[tipoDtf]}</b>: os números, a tabela, o CSV e a impressão mostram apenas esse tipo.
+            </span>
+            <button
+              type="button"
+              onClick={() => escolherTipo('todos')}
+              className="rounded-lg border border-indigo-300 bg-white px-2 py-1 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
+            >
+              Ver todos os tipos
+            </button>
+          </div>
+        ) : null}
+
         {/* Resumo principal em destaque logo no topo e com cartões maiores */}
         <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <CartaoResumo
@@ -537,6 +627,58 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
             sub={`média de ${numeroBR(totais.faturamento ? (totais.comissao / totais.faturamento) * 100 : 0, 2)}% no período`}
           />
         </div>
+
+        {/* os dois tipos separados, para ver quanto cada um rendeu */}
+        {tipoDtf === 'todos' ? (
+          <div className="mb-3 grid gap-3 sm:grid-cols-2">
+            {porTipo.map((t) => {
+              const uv = t.tipo === 'uv'
+              return (
+                <Cartao key={t.tipo} hover={false} className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={cn(
+                          'flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white',
+                          uv ? 'from-indigo-500 to-blue-600' : 'from-pink-500 to-purple-600',
+                        )}
+                      >
+                        {uv ? <Sparkles className="h-4 w-4" /> : <Layers className="h-4 w-4" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
+                          {uv ? 'DTF UV' : 'DTF Têxtil'}
+                        </p>
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          {t.pedidos} fila{t.pedidos === 1 ? '' : 's'} • {numeroBR(t.metragem)} m
+                        </p>
+                      </div>
+                    </div>
+                    <Botao tamanho="sm" variante="secundario" icone={Eye} onClick={() => escolherTipo(t.tipo)}>
+                      Ver só este
+                    </Botao>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
+                    <div>
+                      <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                        Rendeu (faturamento)
+                      </span>
+                      <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
+                        {moeda(t.faturamento)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-400">Comissão</span>
+                      <span className="text-base font-black text-amber-600 dark:text-amber-400">
+                        {moeda(t.comissao)}
+                      </span>
+                    </div>
+                  </div>
+                </Cartao>
+              )
+            })}
+          </div>
+        ) : null}
 
         {/* resumo por vendedor */}
         <Cartao className="mb-3" hover={false}>
@@ -749,7 +891,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
             <Vazio
               icone={Receipt}
               titulo="Nenhuma fila concluída no período"
-              descricao="Só entram no relatório as filas marcadas como concluídas em Pedidos. Ajuste o período ou o filtro de vendedor."
+              descricao="Só entram no relatório as filas marcadas como concluídas em Pedidos. Ajuste o período, o filtro de vendedor ou o tipo de DTF."
             />
           ) : (
             <>
@@ -930,6 +1072,9 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
             <p>
               Período ({LABEL_CAMPO[campo].toLowerCase()}): {periodoTexto}
             </p>
+            <p>
+              Tipo de DTF: {tipoDtf === 'todos' ? 'DTF Têxtil e DTF UV (separados)' : ROTULO_TIPO[tipoDtf]}
+            </p>
             <p>Emitido em {dataBR(new Date().toISOString())}</p>
           </div>
         </div>
@@ -970,6 +1115,34 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
           </table>
         </div>
 
+        {tipoDtf === 'todos' ? (
+          <div className="sem-quebra mb-4">
+            <p className="mb-1 font-bold">Totais por tipo de DTF</p>
+            <table className="tabela-print">
+              <thead>
+                <tr>
+                  <th>Tipo de DTF</th>
+                  <th className="num">Filas</th>
+                  <th className="num">Metragem</th>
+                  <th className="num">Faturamento</th>
+                  <th className="num">Comissão</th>
+                </tr>
+              </thead>
+              <tbody>
+                {porTipo.map((t) => (
+                  <tr key={t.tipo}>
+                    <td>{t.tipo === 'uv' ? 'DTF UV' : 'DTF Têxtil'}</td>
+                    <td className="num">{t.pedidos}</td>
+                    <td className="num">{numeroBR(t.metragem)} m</td>
+                    <td className="num">{moeda(t.faturamento)}</td>
+                    <td className="num">{moeda(t.comissao)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+
         <p className="mb-1 font-bold">Detalhamento dos pedidos</p>
         <table className="tabela-print">
           <thead>
@@ -984,7 +1157,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
             </tr>
           </thead>
           <tbody>
-            {visiveis.map((p) => (
+            {visiveisOrdenados.map((p) => (
               <tr key={p.id}>
                 <td>{rotuloTipoDtf(p.tipo_dtf)}</td>
                 <td>
