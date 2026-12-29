@@ -455,8 +455,8 @@ export function TituloPagina({
   icone?: LucideIcon
 }) {
   return (
-    <div className="mb-2.5 flex flex-wrap items-end justify-between gap-2.5">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+    <div className="mb-2.5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="flex min-w-0 items-center gap-2 sm:flex-1">
         {Icone ? (
           <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 via-purple-600 to-indigo-600 text-white shadow-soft sm:flex">
             <Icone className="h-5 w-5" />
@@ -469,7 +469,10 @@ export function TituloPagina({
           {subtitulo ? <p className="break-words text-[13px] text-slate-500 dark:text-slate-400">{subtitulo}</p> : null}
         </div>
       </div>
-      {acoes ? <div className="flex flex-wrap items-center gap-2">{acoes}</div> : null}
+      {/* no celular os botões dividem a largura em partes iguais; no computador ficam em linha */}
+      {acoes ? (
+        <div className="grid auto-cols-fr grid-flow-col items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center">{acoes}</div>
+      ) : null}
     </div>
   )
 }
@@ -548,7 +551,14 @@ export function Pilulas<T extends string>({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div
+      className={cn(
+        'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center',
+        /* número ímpar de filtros: o último ocupa a linha toda no celular */
+        '[&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1',
+        className,
+      )}
+    >
       {itens.map((item) => {
         const selecionado = item.id === ativo
         return (
@@ -557,7 +567,7 @@ export function Pilulas<T extends string>({
             type="button"
             onClick={() => onChange(item.id)}
             className={cn(
-              'inline-flex min-h-[44px] items-center gap-2 rounded-2xl border px-4 py-2 text-sm font-extrabold transition active:scale-[0.98] sm:min-h-0 sm:rounded-full sm:px-3.5 sm:py-1.5 sm:text-xs',
+              'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border px-3 py-2 text-sm font-extrabold transition active:scale-[0.98] sm:min-h-0 sm:justify-start sm:rounded-full sm:px-3.5 sm:py-1.5 sm:text-xs',
               selecionado
                 ? 'border-transparent bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-soft'
                 : 'border-slate-200 bg-white text-slate-700 hover:border-purple-200 hover:text-purple-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-purple-300',

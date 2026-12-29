@@ -43,7 +43,7 @@ function Selo({
       title={dica}
       onClick={onClick}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide transition hover:shadow-soft active:scale-95 print:hidden',
+        'inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition hover:shadow-soft active:scale-95 sm:min-h-0 sm:px-2.5 sm:py-0.5 print:hidden',
         className,
       )}
     >

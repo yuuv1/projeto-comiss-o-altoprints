@@ -417,7 +417,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
               <span className="font-extrabold text-slate-900 dark:text-white">{periodoTexto}</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-1.5">
               {atalhos
                 .filter((a) => ['hoje', 'ontem', 'mes', 'tudo'].includes(a.id))
                 .map((a) => {
@@ -432,7 +432,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
                         setLimiteLista(500)
                       }}
                       className={cn(
-                        'rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition active:scale-95',
+                        'min-h-[40px] rounded-xl border px-2.5 py-2 text-sm font-extrabold transition active:scale-95 sm:min-h-0 sm:py-1.5 sm:text-xs',
                         ativo
                           ? 'border-transparent bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-sm'
                           : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
@@ -447,7 +447,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
                 aria-label="Filtrar época do relatório"
                 value={valorSelectEpocaRelatorio}
                 onChange={(e) => selecionarEpocaRelatorio(e.target.value)}
-                className="min-h-[38px] w-auto min-w-[155px] py-1.5 text-xs font-extrabold sm:text-xs"
+                className="col-span-2 min-h-[42px] w-full py-2 text-sm font-extrabold sm:col-span-1 sm:min-h-[38px] sm:w-auto sm:min-w-[155px] sm:py-1.5 sm:text-xs"
               >
                 <optgroup label="Períodos rápidos">
                   {atalhos.map((a) => (
@@ -472,7 +472,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
                 aria-label="Filtrar funcionária do período"
                 value={vendedorIdAtivo}
                 onChange={(e) => setVendedorId(e.target.value)}
-                className="min-h-[38px] w-auto min-w-[145px] py-1.5 text-xs font-extrabold sm:text-xs"
+                className="col-span-2 min-h-[42px] w-full py-2 text-sm font-extrabold sm:min-h-[38px] sm:col-span-1 sm:w-auto sm:min-w-[145px] sm:py-1.5 sm:text-xs"
               >
                 <option value="todos">Todas funcionárias ({vendedoresNoPeriodo.length})</option>
                 {vendedoresNoPeriodo.map((v) => (
@@ -487,7 +487,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
                 aria-label="Filtrar tipo de DTF do relatório"
                 value={tipoDtf}
                 onChange={(e) => escolherTipo(e.target.value as TipoDtfFiltro)}
-                className="min-h-[38px] w-auto min-w-[175px] py-1.5 text-xs font-extrabold sm:text-xs"
+                className="col-span-2 min-h-[42px] w-full py-2 text-sm font-extrabold sm:min-h-[38px] sm:col-span-1 sm:w-auto sm:min-w-[175px] sm:py-1.5 sm:text-xs"
               >
                 {TIPOS_DTF_FILTRO.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -500,7 +500,7 @@ export default function RelatorioResumo({ embutido = false }: { embutido?: boole
                 type="button"
                 onClick={() => setMostrarDatasPersonalizadas((v) => !v)}
                 className={cn(
-                  'rounded-xl border px-2.5 py-1.5 text-xs font-bold transition',
+                  'col-span-2 min-h-[42px] rounded-xl border px-2.5 py-2 text-sm font-bold transition sm:col-span-1 sm:min-h-0 sm:py-1.5 sm:text-xs',
                   mostrarDatasPersonalizadas
                     ? 'border-purple-400 bg-purple-50 text-purple-700 dark:border-purple-500 dark:bg-purple-950/60 dark:text-purple-200'
                     : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',

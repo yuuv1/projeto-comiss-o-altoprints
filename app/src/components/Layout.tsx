@@ -150,7 +150,7 @@ export function Layout() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 xl:ml-1">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 xl:ml-1">
             <button
               onClick={() => setBuscaAberta(true)}
               title="Buscar pedido, cliente ou telefone (Ctrl + K)"

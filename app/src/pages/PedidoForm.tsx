@@ -474,7 +474,7 @@ export default function PedidoForm() {
               <button
                 type="button"
                 onClick={() => setExtrasAberto((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 transition hover:border-purple-200 hover:text-purple-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-purple-300"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold uppercase tracking-wide text-slate-500 transition hover:border-purple-200 hover:text-purple-700 sm:min-h-0 sm:px-3 sm:py-1.5 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-purple-300"
                 title="Datas, observações, entrega e comprovante"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -674,7 +674,7 @@ export default function PedidoForm() {
                         title={modo.ajuda}
                         onClick={() => trocarModoValor(modo.id)}
                         className={cn(
-                          'rounded-xl border px-2 py-2 text-xs font-bold transition active:scale-[0.98]',
+                          'min-h-[40px] rounded-xl border px-2 py-2 text-sm font-bold transition active:scale-[0.98] sm:min-h-0 sm:text-xs',
                           form.valor_modo === modo.id
                             ? 'border-transparent bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-soft'
                             : 'border-slate-200 bg-white text-slate-600 hover:border-purple-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
@@ -806,6 +806,7 @@ export default function PedidoForm() {
                   type="button"
                   variante="secundario"
                   icone={Plus}
+                  className="w-full sm:w-auto"
                   onClick={() => inputArquivos.current?.click()}
                 >
                   Adicionar arquivos
@@ -1045,12 +1046,13 @@ export default function PedidoForm() {
         </div>
       </div>
 
-      <div className="sticky bottom-3 z-30 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white/95 p-3 shadow-hover backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="text-sm">
+      {/* no celular fica acima da barra de navegação (74px) e os botões dividem a largura */}
+      <div className="sticky bottom-[5.5rem] z-30 mt-4 flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white/95 p-3 shadow-hover backdrop-blur sm:bottom-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="text-center text-sm sm:text-left">
           <span className="text-slate-500 dark:text-slate-400">Total do pedido: </span>
           <span className="text-xl font-black text-emerald-600">{moeda(valorFinal)}</span>
         </div>
-        <div className="flex gap-2">
+        <div className="grid auto-cols-fr grid-flow-col gap-2 sm:flex">
           <Botao variante="secundario" type="button" onClick={() => navegar('/pedidos')}>
             {somenteLeitura ? 'Voltar' : 'Cancelar'}
           </Botao>

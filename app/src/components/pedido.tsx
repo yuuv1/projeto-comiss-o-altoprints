@@ -99,7 +99,12 @@ export function PedidoCartao({
 
       {extras}
 
-      {acoes ? <div className="flex flex-wrap items-center gap-1.5">{acoes}</div> : null}
+      {/* no celular as ações ocupam a largura e dividem o espaço igualmente */}
+      {acoes ? (
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:flex-wrap sm:gap-1.5 [&>*]:flex-1 sm:[&>*]:flex-none">
+          {acoes}
+        </div>
+      ) : null}
     </div>
   )
 }
