@@ -171,7 +171,8 @@ export default function Pedidos() {
             valor={contagem.textil}
             icone={Layers}
             gradiente="from-pink-500 to-purple-600"
-            sub={`${moeda(rendeuTextil.faturamento)} já rendeu`}
+            sub={`Lucro bruto: ${moeda(rendeuTextil.faturamento)}`}
+            quebrarSub
           />
         </CartaoClicavel>
         <CartaoClicavel ativo={filtro === 'uv'} onClick={() => setFiltro('uv')} label="Mostrar só DTF UV">
@@ -180,7 +181,8 @@ export default function Pedidos() {
             valor={contagem.uv}
             icone={Sparkles}
             gradiente="from-indigo-500 to-blue-600"
-            sub={`${moeda(rendeuUv.faturamento)} já rendeu`}
+            sub={`Lucro bruto: ${moeda(rendeuUv.faturamento)}`}
+            quebrarSub
           />
         </CartaoClicavel>
         <CartaoResumo
@@ -207,12 +209,12 @@ export default function Pedidos() {
       />
 
       <Cartao hover={false} className="mb-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 sm:flex-1">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Já rendeu — {rotuloDoFiltro}
+              Lucro bruto — {rotuloDoFiltro}
             </p>
-            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+            <p className="break-words text-2xl font-black tabular-nums text-emerald-600 dark:text-emerald-400">
               {moeda(rendeuDoFiltro.faturamento)}
             </p>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -220,7 +222,13 @@ export default function Pedidos() {
               {numeroBR(rendeuDoFiltro.metragem)} m (só as concluídas entram no relatório)
             </p>
           </div>
-          <Botao tamanho="sm" variante="secundario" icone={BarChart3} onClick={irParaRelatorio}>
+          <Botao
+            tamanho="sm"
+            variante="secundario"
+            icone={BarChart3}
+            onClick={irParaRelatorio}
+            className="w-full sm:w-auto"
+          >
             {tipoDoFiltro === 'todos' ? 'Ver relatório (todos os tipos)' : `Ver relatório só de ${rotuloDoFiltro.replace('Só ', '')}`}
           </Botao>
         </div>

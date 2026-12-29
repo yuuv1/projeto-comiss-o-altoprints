@@ -190,9 +190,9 @@ async function main() {
     `\n  ${filtrosFilaOk && filtrosVelhosFora ? '✅' : '❌'} Pedidos traz os filtros do catálogo (Todas, DTF Têxtil, DTF UV, Entregues) sem “A pagar”`,
   )
 
-  const rendeuNaTela = textoPedidos.includes('já rendeu') && textoPedidos.includes('Já rendeu —')
+  const rendeuNaTela = textoPedidos.includes('Lucro bruto:') && textoPedidos.includes('Lucro bruto —')
   if (!rendeuNaTela) falhas++
-  console.log(`  ${rendeuNaTela ? '✅' : '❌'} Pedidos mostra quanto cada tipo de DTF já rendeu e o painel do filtro`)
+  console.log(`  ${rendeuNaTela ? '✅' : '❌'} Pedidos mostra o lucro bruto de cada tipo de DTF e o painel do filtro`)
 
   const botoesDaTela = () => [...(raiz?.querySelectorAll('button') ?? [])]
   /** acha o selo que ainda NÃO foi marcado (quando marcado, o título ganha “clicar desfaz”) */
