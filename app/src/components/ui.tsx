@@ -117,12 +117,15 @@ export function CartaoResumo({
   icone: Icone,
   gradiente,
   sub,
+  quebrarSub = false,
 }: {
   titulo: string
   valor: ReactNode
   icone: LucideIcon
   gradiente: string
   sub?: string
+  /** quando o texto de apoio traz um valor em R$, deixa quebrar linha em vez de cortar os dígitos */
+  quebrarSub?: boolean
 }) {
   return (
     <Cartao className="flex items-center gap-3 p-3.5 sm:p-4">
@@ -137,7 +140,16 @@ export function CartaoResumo({
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{titulo}</p>
         <p className="break-words text-xl font-black leading-tight text-slate-800 sm:text-2xl dark:text-slate-100">{valor}</p>
-        {sub ? <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">{sub}</p> : null}
+        {sub ? (
+          <p
+            className={cn(
+              'text-xs font-medium text-slate-500 dark:text-slate-400',
+              quebrarSub ? 'break-words' : 'truncate',
+            )}
+          >
+            {sub}
+          </p>
+        ) : null}
       </div>
     </Cartao>
   )

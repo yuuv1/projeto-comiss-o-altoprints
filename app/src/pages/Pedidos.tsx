@@ -1,5 +1,5 @@
 import { BarChart3, CheckCircle2, ClipboardList, Filter, Layers, PackageCheck, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { memo, useCallback, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PedidoCartao, useAcoesPedido } from '../components/pedido'
 import { BarraBusca, Botao, Cartao, CartaoResumo, Pilulas, TituloPagina, Vazio, cn } from '../components/ui'
@@ -17,6 +17,56 @@ import {
   type Pedido,
   type TipoDtfFiltro,
 } from '../lib/types'
+
+/** dispara a ação sem deixar erro solto (o aviso do modo visualização já aparece) */
+const disparar = (promessa: Promise<unknown>) => {
+  void promessa.catch(() => {})
+}
+
+/**
+ * Uma linha da lista. É memorizada: trocar o filtro só monta/desmonta as linhas
+ * que entram ou saem, e não redesenha as que continuam na tela.
+ * `content-visibility` deixa o navegador calcular layout e pintura só do que aparece.
+ */
+const LinhaPedido = memo(function LinhaPedido({
+  pedido,
+  aoEditar,
+  aoExcluir,
+  aoPasso,
+}: {
+  pedido: Pedido
+  aoEditar: (p: Pedido) => void
+  aoExcluir: (p: Pedido) => void
+  aoPasso: (p: Pedido, passo: PassoFila) => void
+}) {
+  return (
+    /* o recorte de pintura do content-visibility cortaria a sombra: a folga de 16px fica por fora do layout (margem negativa) */
+    <div className="-mx-4 -my-4 px-4 py-4 [content-visibility:auto] [contain-intrinsic-size:auto_202px]">
+      <PedidoCartao
+        pedido={pedido}
+        mostrarVendedor
+        mostrarValor
+        onPasso={(passo) => aoPasso(pedido, passo)}
+        acoes={
+          <>
+            <Botao tamanho="sm" variante="secundario" icone={Pencil} onClick={() => aoEditar(pedido)}>
+              Editar
+            </Botao>
+            <Botao
+              tamanho="sm"
+              variante="ghost"
+              className="text-rose-500 hover:bg-rose-50"
+              icone={Trash2}
+              onClick={() => aoExcluir(pedido)}
+            >
+              Excluir
+            </Botao>
+          </>
+        }
+      />
+    </div>
+  )
+})
 
 /**
  * Pedidos — catálogo de filas já feitas e pagas.
@@ -51,9 +101,6 @@ export default function Pedidos() {
     return vendedorFiltro ? base.filter((p) => p.vendedor_id === vendedorFiltro) : base
   }, [db.pedidos, vendedorFiltro])
 
-  const podeEditar = true
-  const podeExcluir = true
-
   const pedidos = useMemo(() => [...meus].sort((a, b) => b.numero - a.numero), [meus])
 
   const contagem = useMemo(
@@ -61,7 +108,12 @@ export default function Pedidos() {
     [pedidos],
   ) as Record<FiltroFila, number>
 
-  const daEtapa = useMemo(() => pedidos.filter((p) => combinaFiltro(p, filtro)), [filtro, pedidos])
+  /*
+   * A lista usa o filtro “adiado”: o botão clicado muda de cor na hora e a lista
+   * é recalculada logo depois, sem travar o toque.
+   */
+  const filtroLista = useDeferredValue(filtro)
+  const daEtapa = useMemo(() => pedidos.filter((p) => combinaFiltro(p, filtroLista)), [filtroLista, pedidos])
 
   /** quanto cada tipo já rendeu (só filas concluídas) — aparece nos cartões e no painel do filtro */
   const rendeuTextil = useMemo(() => rendimentoDoTipo(pedidos, 'textil'), [pedidos])
@@ -95,35 +147,17 @@ export default function Pedidos() {
     [daEtapa],
   )
 
-  /** dispara a ação sem deixar erro solto (o aviso do modo visualização já aparece) */
-  const disparar = (promessa: Promise<unknown>) => {
-    void promessa.catch(() => {})
-  }
+  /*
+   * Funções estáveis para as linhas memorizadas: chamam sempre a versão mais
+   * recente das ações (por isso não entram na lista de dependências).
+   */
+  const acoesRef = useRef(acoes)
+  acoesRef.current = acoes
+  const aoEditar = useCallback((p: Pedido) => acoesRef.current.editar(p), [])
+  const aoExcluir = useCallback((p: Pedido) => disparar(acoesRef.current.pedirExclusao(p)), [])
+  const aoPasso = useCallback((p: Pedido, passo: PassoFila) => disparar(acoesRef.current.alternarPasso(p, passo)), [])
 
-  const aoPasso = (p: Pedido, passo: PassoFila) => {
-    disparar(acoes.alternarPasso(p, passo))
-  }
-
-  const ajuda = FILTROS_FILA.find((f) => f.id === filtro)?.ajuda ?? ''
-
-  const acoesDoCartao = (p: Pedido) => (
-    <>
-      <Botao tamanho="sm" variante="secundario" icone={Pencil} onClick={() => acoes.editar(p)}>
-        {podeEditar ? 'Editar' : 'Ver'}
-      </Botao>
-      {podeExcluir ? (
-        <Botao
-          tamanho="sm"
-          variante="ghost"
-          className="text-rose-500 hover:bg-rose-50"
-          icone={Trash2}
-          onClick={() => disparar(acoes.pedirExclusao(p))}
-        >
-          Excluir
-        </Botao>
-      ) : null}
-    </>
-  )
+  const ajuda = FILTROS_FILA.find((f) => f.id === filtroLista)?.ajuda ?? ''
 
   return (
     <>
@@ -171,7 +205,8 @@ export default function Pedidos() {
             valor={contagem.textil}
             icone={Layers}
             gradiente="from-pink-500 to-purple-600"
-            sub={`${moeda(rendeuTextil.faturamento)} já rendeu`}
+            sub={`Lucro bruto: ${moeda(rendeuTextil.faturamento)}`}
+            quebrarSub
           />
         </CartaoClicavel>
         <CartaoClicavel ativo={filtro === 'uv'} onClick={() => setFiltro('uv')} label="Mostrar só DTF UV">
@@ -180,7 +215,8 @@ export default function Pedidos() {
             valor={contagem.uv}
             icone={Sparkles}
             gradiente="from-indigo-500 to-blue-600"
-            sub={`${moeda(rendeuUv.faturamento)} já rendeu`}
+            sub={`Lucro bruto: ${moeda(rendeuUv.faturamento)}`}
+            quebrarSub
           />
         </CartaoClicavel>
         <CartaoResumo
@@ -207,12 +243,12 @@ export default function Pedidos() {
       />
 
       <Cartao hover={false} className="mb-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="min-w-0 sm:flex-1">
             <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Já rendeu — {rotuloDoFiltro}
+              Lucro bruto — {rotuloDoFiltro}
             </p>
-            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+            <p className="break-words text-2xl font-black tabular-nums text-emerald-600 dark:text-emerald-400">
               {moeda(rendeuDoFiltro.faturamento)}
             </p>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -220,7 +256,13 @@ export default function Pedidos() {
               {numeroBR(rendeuDoFiltro.metragem)} m (só as concluídas entram no relatório)
             </p>
           </div>
-          <Botao tamanho="sm" variante="secundario" icone={BarChart3} onClick={irParaRelatorio}>
+          <Botao
+            tamanho="sm"
+            variante="secundario"
+            icone={BarChart3}
+            onClick={irParaRelatorio}
+            className="w-full sm:w-auto"
+          >
             {tipoDoFiltro === 'todos' ? 'Ver relatório (todos os tipos)' : `Ver relatório só de ${rotuloDoFiltro.replace('Só ', '')}`}
           </Botao>
         </div>
@@ -233,11 +275,11 @@ export default function Pedidos() {
 
       {filtrados.length === 0 ? (
         <Vazio
-          icone={filtro === 'entregue' ? PackageCheck : ClipboardList}
-          titulo={busca ? 'Nenhuma fila encontrada' : filtro === 'todas' ? 'Nenhuma fila registrada ainda' : 'Nada por aqui'}
+          icone={filtroLista === 'entregue' ? PackageCheck : ClipboardList}
+          titulo={busca ? 'Nenhuma fila encontrada' : filtroLista === 'todas' ? 'Nenhuma fila registrada ainda' : 'Nada por aqui'}
           descricao={busca ? 'Tente buscar por outro termo.' : ajuda}
           acao={
-            !busca && filtro === 'todas' ? (
+            !busca && filtroLista === 'todas' ? (
               <Botao icone={Plus} onClick={() => navegar('/pedido/novo')}>
                 Registrar fila
               </Botao>
@@ -245,16 +287,10 @@ export default function Pedidos() {
           }
         />
       ) : (
-        <div className={cn('space-y-3', 'animate-fade-in-up')}>
+        /* flex + gap (e não space-y): o seletor de irmãos do space-y obrigava o navegador a reestilizar toda a lista a cada troca */
+        <div className={cn('flex flex-col gap-3', 'animate-fade-in-up')}>
           {filtrados.map((p) => (
-            <PedidoCartao
-              key={p.id}
-              pedido={p}
-              mostrarVendedor
-              mostrarValor
-              onPasso={(passo) => aoPasso(p, passo)}
-              acoes={acoesDoCartao(p)}
-            />
+            <LinhaPedido key={p.id} pedido={p} aoEditar={aoEditar} aoExcluir={aoExcluir} aoPasso={aoPasso} />
           ))}
         </div>
       )}
