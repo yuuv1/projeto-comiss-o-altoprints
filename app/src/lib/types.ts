@@ -646,6 +646,39 @@ export const combinaFiltro = (p: Pedido, filtro: FiltroFila) => {
 }
 
 /* ------------------------------------------------------------------ */
+/* Tipo de DTF nos relatórios (Pedidos → Relatório e exportações)      */
+/* ------------------------------------------------------------------ */
+
+/** 'todos' mostra os dois tipos separados; os outros mostram só um tipo */
+export type TipoDtfFiltro = 'todos' | TipoDtf
+
+export const TIPOS_DTF_FILTRO: { id: TipoDtfFiltro; label: string }[] = [
+  { id: 'todos', label: 'Todos os tipos (separados)' },
+  { id: 'textil', label: 'Só DTF Têxtil' },
+  { id: 'uv', label: 'Só DTF UV' },
+]
+
+export const ehTipoDtfFiltro = (valor: string | null | undefined): valor is TipoDtfFiltro =>
+  TIPOS_DTF_FILTRO.some((t) => t.id === valor)
+
+/** só as filas do tipo escolhido ('todos' devolve a lista inteira) */
+export const doTipoDtf = (pedidos: Pedido[], tipo: TipoDtfFiltro) =>
+  tipo === 'todos' ? pedidos : pedidos.filter((p) => combinaFiltro(p, tipo))
+
+/**
+ * Quanto o tipo já rendeu: só as filas concluídas (a mesma base que entra na
+ * comissão do relatório). A fila em andamento ainda não rendeu.
+ */
+export const rendimentoDoTipo = (pedidos: Pedido[], tipo: TipoDtfFiltro) => {
+  const concluidas = doTipoDtf(filasDaComissao(pedidos), tipo)
+  return {
+    filas: concluidas.length,
+    metragem: concluidas.reduce((s, p) => s + Number(p.metragem || 0), 0),
+    faturamento: concluidas.reduce((s, p) => s + Number(p.valor || 0), 0),
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Ajuda de permissões                                                 */
 /* ------------------------------------------------------------------ */
 

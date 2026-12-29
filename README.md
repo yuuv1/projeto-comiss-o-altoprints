@@ -56,9 +56,9 @@ Outros comandos:
 | --- | --- | --- |
 | **Painel** (dono) | `/` | Resumo de hoje, atalhos grandes, checklist de primeiros passos, desempenho por funcionário, comissão pelo valor do metro e a equipe em tabela |
 | **Início da equipe** | `/` | Sem login, cai direto em **Pedidos** (não existe mais “Minha área”) |
-| **Pedidos** | `/pedidos` | As filas de impressão com quatro filtros (Em andamento, A pagar, Concluídas, Entregues) e os selos clicáveis no cartão. Aceita `?filtro=` e `?vendedor=` |
+| **Pedidos** | `/pedidos` | As filas com os filtros Todas, DTF Têxtil, DTF UV e Entregues. Os cartões DTF também são filtros e mostram quanto cada tipo já rendeu (só filas concluídas); o painel do filtro leva ao relatório daquele tipo. Aceita `?filtro=` e `?vendedor=` |
 | **Clientes** | `/clientes` | Cadastro, vendedor responsável, ★ cliente especial, valor especial do metro e a aba **Especiais** |
-| **Relatório** | `/relatorio` | Resumo por funcionário, comissão pelas faixas do valor do metro, CSV e impressão em A4 (só o dono) |
+| **Relatório** | `/relatorio` | Resumo por funcionário, comissão pelas faixas do valor do metro, CSV e impressão em A4 (só o dono). Filtro de tipo de DTF: **Todos (separados)**, **só DTF Têxtil** ou **só DTF UV**; o CSV e a impressão seguem esse filtro. Aceita `?tipo=todos\|textil\|uv` |
 | **Cliente especial** | `/relatorio-cliente-especial` | Extrato do cliente especial (pagos e pendentes) em A4 (só o dono) |
 | **Configurações** | `/configuracoes` | 10 abas: Comissões, Preços, **Funcionários e acessos**, Empresa, Comprovantes (IA), Dados, Nuvem, Meu acesso e Aparência. Aceita `?aba=` |
 | **Login proprietário** | `/administracao` | Criar o primeiro acesso de dono (com senha) e, depois, só entrar/sair |

@@ -190,6 +190,10 @@ async function main() {
     `\n  ${filtrosFilaOk && filtrosVelhosFora ? '✅' : '❌'} Pedidos traz os filtros do catálogo (Todas, DTF Têxtil, DTF UV, Entregues) sem “A pagar”`,
   )
 
+  const rendeuNaTela = textoPedidos.includes('já rendeu') && textoPedidos.includes('Já rendeu —')
+  if (!rendeuNaTela) falhas++
+  console.log(`  ${rendeuNaTela ? '✅' : '❌'} Pedidos mostra quanto cada tipo de DTF já rendeu e o painel do filtro`)
+
   const botoesDaTela = () => [...(raiz?.querySelectorAll('button') ?? [])]
   /** acha o selo que ainda NÃO foi marcado (quando marcado, o título ganha “clicar desfaz”) */
   const acharPasso = (titulo: string) => botoesDaTela().find((b) => (b.getAttribute('title') ?? '') === titulo)
@@ -500,6 +504,30 @@ async function main() {
   console.log(
     `  ${detalheDoPedidoOk ? '✅' : '❌'} detalhamento impresso troca Nº por Tipo DTF e Pagamento pela Data de registro`,
   )
+
+  // relatório só de DTF UV (vindo do atalho da aba Pedidos): banner, sem o bloco separado e impressão só UV
+  dom.window.location.hash = '#/relatorio?tipo=uv'
+  await espera(900)
+  const textoRelUv = (raiz?.textContent ?? '').replace(/\s+/g, ' ')
+  const textoImpressoUv = (raiz?.querySelector('.print-area')?.textContent ?? '').replace(/\s+/g, ' ')
+  const relatorioUvOk =
+    textoRelUv.includes('Relatório só de DTF UV') &&
+    textoRelUv.includes('Tipo de DTF') &&
+    !textoRelUv.includes('Totais por tipo de DTF') &&
+    textoImpressoUv.includes('Tipo de DTF: DTF UV') &&
+    !textoImpressoUv.includes('DTF Têxtil')
+  if (!relatorioUvOk) falhas++
+  console.log(`  ${relatorioUvOk ? '✅' : '❌'} Relatório separa por tipo de DTF (só UV pela URL, impressão e CSV seguem o filtro)`)
+
+  dom.window.location.hash = '#/relatorio?tipo=todos'
+  await espera(700)
+  const textoImpressoTodos = (raiz?.querySelector('.print-area')?.textContent ?? '').replace(/\s+/g, ' ')
+  const relatorioTodosOk =
+    !(raiz?.textContent ?? '').includes('Relatório só de') &&
+    textoImpressoTodos.includes('Totais por tipo de DTF') &&
+    textoImpressoTodos.includes('DTF Têxtil e DTF UV (separados)')
+  if (!relatorioTodosOk) falhas++
+  console.log(`  ${relatorioTodosOk ? '✅' : '❌'} Relatório em “Todos os tipos” mostra os dois tipos separados na impressão`)
 
   dom.window.location.hash = '#/clientes'
   await espera(700)
