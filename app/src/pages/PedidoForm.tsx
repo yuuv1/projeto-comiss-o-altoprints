@@ -1047,7 +1047,7 @@ export default function PedidoForm() {
       </div>
 
       {/* no celular fica acima da barra de navegação (74px) e os botões dividem a largura */}
-      <div className="sticky bottom-[5.5rem] z-30 mt-4 flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white/95 p-3 shadow-hover backdrop-blur sm:bottom-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="sticky bottom-[5.5rem] z-30 mt-4 flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-hover sm:bottom-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
         <div className="text-center text-sm sm:text-left">
           <span className="text-slate-500 dark:text-slate-400">Total do pedido: </span>
           <span className="text-xl font-black text-emerald-600">{moeda(valorFinal)}</span>

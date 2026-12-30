@@ -142,6 +142,19 @@ const dbVazio = (): DB => ({
  */
 const CHAVE_DEMO_ANTIGA = 'altoprints:demo-inicial-carregada'
 
+/** Espera a rolagem parar (ou 4 s, no máximo) antes de uma atualização em segundo plano. */
+function aguardarFimDaRolagem(ultima: () => number): Promise<void> {
+  const inicio = performance.now()
+  return new Promise((resolver) => {
+    const checar = () => {
+      const agora = performance.now()
+      if (agora - ultima() > 700 || agora - inicio > 4000) resolver()
+      else window.setTimeout(checar, 250)
+    }
+    checar()
+  })
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<DB>(dbVazio())
   const [carregando, setCarregando] = useState(true)
@@ -152,6 +165,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [nuvem, setNuvem] = useState(emNuvem())
   const contadorToast = useRef(0)
+  // retrato (JSON) da última leitura: se nada mudou, a tela não é redesenhada
+  const ultimoRetrato = useRef<string | null>(null)
+  // instante da última rolagem: a atualização automática espera a rolagem parar
+  const ultimaRolagem = useRef(0)
+
+  // mantém o retrato igual ao que está na tela, inclusive depois de gravações locais
+  useEffect(() => {
+    ultimoRetrato.current = JSON.stringify(db)
+  }, [db])
+
+  useEffect(() => {
+    const marcar = () => {
+      ultimaRolagem.current = performance.now()
+    }
+    window.addEventListener('scroll', marcar, { passive: true, capture: true })
+    return () => window.removeEventListener('scroll', marcar, { capture: true })
+  }, [])
 
   const avisar = useCallback((texto: string, tipo: Toast['tipo'] = 'sucesso') => {
     contadorToast.current += 1
@@ -163,13 +193,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /* No modo "ver como funcionário" toda gravação é bloqueada: aqui a pessoa
      recebe o aviso na tela em vez de o botão simplesmente não fazer nada. */
   const recarregar = useCallback(async (silencioso = false) => {
+    // Atualização em segundo plano não deve pesar na hora em que a pessoa está arrastando a tela.
+    if (silencioso) await aguardarFimDaRolagem(() => ultimaRolagem.current)
     if (!silencioso) setCarregando(true)
     try {
       const dados = await carregarTudo()
-      setDb(dados)
+      // Só redesenha a tela se o que veio do banco é diferente do que já está na tela
+      // (evita travadas a cada 15 s). Gravações locais também contam como "tela atual".
+      const mudou = JSON.stringify(dados) !== ultimoRetrato.current
+      if (mudou) setDb(dados)
       setErro(null)
       if (emNuvem()) {
-        setUltimaSincronizacao(new Date().toISOString())
+        // o horário marca a última vez em que os dados chegaram diferentes
+        if (mudou) setUltimaSincronizacao(new Date().toISOString())
+        else setUltimaSincronizacao((antes) => antes ?? new Date().toISOString())
         setErroSincronizacao(null)
       }
       return dados
