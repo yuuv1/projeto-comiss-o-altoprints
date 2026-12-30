@@ -26,7 +26,7 @@ const disparar = (promessa: Promise<unknown>) => {
 /**
  * Uma linha da lista. É memorizada: trocar o filtro só monta/desmonta as linhas
  * que entram ou saem, e não redesenha as que continuam na tela.
- * `content-visibility` deixa o navegador calcular layout e pintura só do que aparece.
+ * (Não usar content-visibility aqui: com alturas variáveis ele travava a rolagem.)
  */
 const LinhaPedido = memo(function LinhaPedido({
   pedido,
@@ -40,31 +40,28 @@ const LinhaPedido = memo(function LinhaPedido({
   aoPasso: (p: Pedido, passo: PassoFila) => void
 }) {
   return (
-    /* o recorte de pintura do content-visibility cortaria a sombra: a folga de 16px fica por fora do layout (margem negativa) */
-    <div className="-mx-4 -my-4 px-4 py-4 [content-visibility:auto] [contain-intrinsic-size:auto_202px]">
-      <PedidoCartao
-        pedido={pedido}
-        mostrarVendedor
-        mostrarValor
-        onPasso={(passo) => aoPasso(pedido, passo)}
-        acoes={
-          <>
-            <Botao tamanho="sm" variante="secundario" icone={Pencil} onClick={() => aoEditar(pedido)}>
-              Editar
-            </Botao>
-            <Botao
-              tamanho="sm"
-              variante="ghost"
-              className="text-rose-500 hover:bg-rose-50"
-              icone={Trash2}
-              onClick={() => aoExcluir(pedido)}
-            >
-              Excluir
-            </Botao>
-          </>
-        }
-      />
-    </div>
+    <PedidoCartao
+      pedido={pedido}
+      mostrarVendedor
+      mostrarValor
+      onPasso={(passo) => aoPasso(pedido, passo)}
+      acoes={
+        <>
+          <Botao tamanho="sm" variante="secundario" icone={Pencil} onClick={() => aoEditar(pedido)}>
+            Editar
+          </Botao>
+          <Botao
+            tamanho="sm"
+            variante="ghost"
+            className="text-rose-500 hover:bg-rose-50"
+            icone={Trash2}
+            onClick={() => aoExcluir(pedido)}
+          >
+            Excluir
+          </Botao>
+        </>
+      }
+    />
   )
 })
 
