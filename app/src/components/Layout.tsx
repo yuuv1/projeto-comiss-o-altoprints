@@ -100,13 +100,18 @@ export function Layout() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-gradient-to-b from-fuchsia-50 via-slate-50 to-sky-50 pb-28 transition-colors xl:pb-10 print:m-0 print:min-h-0 print:bg-white print:p-0 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-100 transition-opacity print:hidden dark:opacity-25">
-        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-gradient-to-br from-pink-300/40 to-purple-300/30 blur-3xl" />
-        <div className="absolute -right-24 top-32 h-80 w-80 rounded-full bg-gradient-to-br from-sky-300/40 to-emerald-200/30 blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-gradient-to-br from-amber-200/30 to-pink-200/30 blur-3xl" />
-      </div>
+      {/* Brilhos decorativos feitos só com gradientes radiais: sem filtro de desfoque,
+          que o celular precisa recalcular a cada quadro da rolagem. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 opacity-100 transition-opacity print:hidden dark:opacity-25"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 0% 0%, rgba(249,168,212,0.45) 0, rgba(249,168,212,0) 150px), radial-gradient(circle at 100% 20%, rgba(125,211,252,0.45) 0, rgba(125,211,252,0) 170px), radial-gradient(circle at 35% 100%, rgba(252,211,77,0.3) 0, rgba(252,211,77,0) 160px)',
+        }}
+      />
 
-      <header className="sticky top-0 z-40 border-b border-white/60 bg-white/80 backdrop-blur-xl print:hidden dark:border-slate-800 dark:bg-slate-950/85">
+      <header className="sticky top-0 z-40 border-b border-white/60 bg-white print:hidden dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-[1900px] items-center gap-1.5 px-3 py-1.5">
           <button
             type="button"
@@ -339,7 +344,7 @@ export function Layout() {
       {/* Barra inferior fixa para celular/tablet (botões bem grandes e legíveis para o proprietário) */}
       <nav
         aria-label="Navegação rápida mobile"
-        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-slate-200/90 bg-white/98 px-2 py-2 shadow-2xl backdrop-blur-xl xl:hidden print:hidden dark:border-slate-800 dark:bg-slate-950/98"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-slate-200/90 bg-white px-2 py-2 shadow-2xl xl:hidden print:hidden dark:border-slate-800 dark:bg-slate-950"
       >
         <div
           className={cn(
